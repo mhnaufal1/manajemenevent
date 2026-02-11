@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('student.browse_events') }}" class="text-decoration-none text-muted"><i
+            class="fas fa-arrow-left me-1"></i>Browse Events</a>
+    <h4 class="page-title mt-2">{{ event.title }}</h4>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <!-- Poster -->
+        {% if event.poster %}
+        <div class="card mb-3" style="overflow:hidden;">
+            <img src="{{ url_for('static', filename='uploads/poster/' + event.poster) }}" class="w-100"
+                style="max-height:350px;object-fit:cover;" alt="{{ event.title }}">
+        </div>
+        {% endif %}
+
+        <!-- Description -->
+        <div class="card mb-3">
+            <div class="card-header fw-semibold"><i class="fas fa-info-circle me-2"></i>Deskripsi</div>
+            <div class="card-body">{{ event.description or 'Tidak ada deskripsi.' }}</div>
+        </div>
+
+        <!-- Feedbacks -->
+        {% if feedbacks %}
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-comments me-2"></i>Ulasan</span>
+                {% if feedback_stats.avg_rating %}
+                <span>
+                    {% for i in range(1, 6) %}
+                    <i
+                        class="fas fa-star {% if i <= feedback_stats.avg_rating|round %}text-warning{% else %}text-muted{% endif %} small"></i>
+                    {% endfor %}
+                    <span class="fw-bold ms-1">{{ feedback_stats.avg_rating|round(1) }}/5</span>
+                    <span class="text-muted small">({{ feedback_stats.cnt }} ulasan)</span>
+                </span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% for f in feedbacks %}
+                <div class="d-flex gap-3 mb-3 p-2 rounded bg-light">
+                    <div class="rounded-circle bg-primary-umc d-flex align-items-center justify-content-center"
+                        style="width:40px;height:40px;min-width:40px;">
+                        <i class="fas fa-user text-white small"></i>
+                    </div>
+                    <div>
+                        <div class="fw-semibold">{{ f.name }}</div>
+                        <div class="mb-1">
+                            {% for i in range(1, 6) %}
+                            <i class="fas fa-star {% if i <= f.rating %}text-warning{% else %}text-muted{% endif %}"
+                                style="font-size:0.75rem;"></i>
+                            {% endfor %}
+                        </div>
+                        {% if f.comment %}<div class="small text-muted">{{ f.comment }}</div>{% endif %}
+                        <div class="small text-muted mt-1">{{ f.created_at.strftime('%d %b %Y') if f.created_at else ''
+                            }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Info Card -->
+        <div class="card mb-3">
+            <div class="card-header fw-semibold"><i class="fas fa-calendar me-2"></i>Info Event</div>
+            <div class="card-body">
+                {% set es = get_event_status(event.date, event.end_date) %}
+                <div class="mb-3 text-center">
+                    {% if event.remaining_quota <= 0 %} <span class="badge bg-danger fs-6 px-3">Full</span>
+                        {% else %}
+                        <span class="badge badge-{{ es }} fs-6 px-3">{{ es|capitalize }}</span>
+                        {% endif %}
+                </div>
+                <div class="mb-2"><i class="fas fa-calendar-alt text-primary-umc me-2"></i>{{ event.date.strftime('%d %b
+                    %Y, %H:%M') if event.date else '-' }}</div>
+                {% if event.end_date %}
+                <div class="mb-2"><i class="fas fa-calendar-check text-primary-umc me-2"></i>s/d {{
+                    event.end_date.strftime('%d %b %Y, %H:%M') }}</div>
+                {% endif %}
+                <div class="mb-2"><i class="fas fa-map-marker-alt text-primary-umc me-2"></i>{{ event.location }}</div>
+                <div class="mb-2"><i class="fas fa-tag text-primary-umc me-2"></i>{{ event.cat_name or event.category }}
+                </div>
+
+                <!-- Quota -->
+                {% set used = event.quota - event.remaining_quota %}
+                {% set pct = (used / event.quota * 100) if event.quota > 0 else 0 %}
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between small mb-1"><span>Kuota</span><span class="fw-bold">{{
+                            used }}/{{ event.quota }}</span></div>
+                    <div class="progress" style="height:6px;">
+                        <div class="progress-bar bg-primary-umc" style="width:{{ pct }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Rating -->
+                {% if feedback_stats.avg_rating %}
+                <div class="mt-3 text-center">
+                    {% for i in range(1, 6) %}
+                    <i
+                        class="fas fa-star {% if i <= feedback_stats.avg_rating|round %}text-warning{% else %}text-muted{% endif %}"></i>
+                    {% endfor %}
+                    <div class="small text-muted">{{ feedback_stats.avg_rating|round(1) }}/5 ({{ feedback_stats.cnt }}
+                        ulasan)</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Action -->
+        <div class="card">
+            <div class="card-body text-center">
+                {% if registration %}
+                <span class="badge badge-{{ registration.status }} fs-6 mb-2">{{ registration.status|capitalize
+                    }}</span>
+                <p class="small text-muted mb-0">Anda sudah terdaftar di event ini</p>
+                {% elif event.remaining_quota <= 0 %} <button class="btn btn-danger w-100" disabled><i
+                        class="fas fa-ban me-1"></i>Kuota Penuh</button>
+                    {% elif es == 'finished' %}
+                    <button class="btn btn-secondary w-100" disabled>Event Selesai</button>
+                    {% else %}
+                    <a href="{{ url_for('student.register_event', event_id=event.id) }}" class="btn btn-primary w-100"
+                        onclick="return confirm('Daftar event ini?')"><i class="fas fa-sign-in-alt me-1"></i>Daftar
+                        Sekarang</a>
+                    {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

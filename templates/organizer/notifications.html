@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="page-title">Pengumuman & Notifikasi</h4>
+        <p class="page-subtitle">Buat dan kelola pengumuman untuk mahasiswa</p>
+    </div>
+</div>
+
+<!-- Create Announcement Form -->
+<div class="card mb-4" style="border-left:4px solid #B22222;">
+    <div class="card-header fw-semibold"><i class="fas fa-bullhorn me-2 text-primary-umc"></i>Buat Pengumuman Baru</div>
+    <div class="card-body">
+        <form method="POST">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Judul Pengumuman</label>
+                    <input type="text" name="title" class="form-control" placeholder="Contoh: Perubahan Jadwal Seminar"
+                        required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Target Penerima</label>
+                    <select name="target" class="form-select">
+                        <option value="all">📢 Semua Mahasiswa (Broadcast)</option>
+                        {% for e in events %}
+                        <option value="{{ e.id }}">🎯 Peserta: {{ e.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label fw-semibold">Isi Pengumuman</label>
+                    <textarea name="message" class="form-control" rows="3" placeholder="Tulis isi pengumuman di sini..."
+                        required></textarea>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane me-2"></i>Kirim
+                        Pengumuman</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Existing Announcements -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-bell me-2 text-primary-umc"></i>Riwayat Pengumuman</span>
+        <span class="badge bg-secondary">{{ notifications|length }} pengumuman</span>
+    </div>
+    <div class="card-body">
+        {% if notifications %}
+        {% for n in notifications %}
+        <div class="d-flex gap-3 p-3 rounded mb-2"
+            style="border-left:4px solid {% if n.user_id is none %}#B22222{% else %}#1976D2{% endif %}; background:#f8f9fa;">
+            <div>
+                {% if n.user_id is none %}
+                <i class="fas fa-bullhorn text-primary-umc" style="font-size:1.2rem;" title="Broadcast"></i>
+                {% else %}
+                <i class="fas fa-user text-primary" style="font-size:1.2rem;" title="Personal"></i>
+                {% endif %}
+            </div>
+            <div class="flex-grow-1">
+                <div class="fw-semibold">{{ n.title }}</div>
+                <div class="text-muted small">{{ n.message }}</div>
+                <div class="d-flex gap-3 mt-1 small text-muted">
+                    <span><i class="fas fa-clock me-1"></i>{{ n.created_at.strftime('%d %b %Y, %H:%M') if n.created_at
+                        else '' }}</span>
+                    {% if n.user_id is none %}
+                    <span class="badge bg-danger bg-opacity-10 text-danger">📢 Broadcast</span>
+                    {% else %}
+                    <span class="badge bg-primary bg-opacity-10 text-primary">🎯 Personal</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="align-self-center">
+                <a href="{{ url_for('organizer.delete_notification', nid=n.id) }}" class="btn btn-sm btn-outline-danger"
+                    onclick="return confirm('Hapus pengumuman ini?')" title="Hapus"><i class="fas fa-trash"></i></a>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state"><i class="fas fa-bullhorn d-block"></i>
+            <p>Belum ada pengumuman</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

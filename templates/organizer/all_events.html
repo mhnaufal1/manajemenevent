@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="page-title">All Events</h4>
+        <p class="page-subtitle">Kelola semua event Anda</p>
+    </div>
+    <a href="{{ url_for('organizer.create_event') }}" class="btn btn-primary"><i class="fas fa-plus me-2"></i>Buat
+        Event</a>
+</div>
+
+<!-- Filters -->
+<div class="filter-bar d-flex flex-wrap gap-2 align-items-end">
+    <form method="GET" class="d-flex flex-wrap gap-2 w-100 align-items-end">
+        <div>
+            <label class="form-label mb-1 small">Status</label>
+            <select name="status" class="form-select form-select-sm" style="min-width:140px;">
+                <option value="">Semua Status</option>
+                <option value="upcoming" {{ 'selected' if status_filter=='upcoming' }}>Upcoming</option>
+                <option value="ongoing" {{ 'selected' if status_filter=='ongoing' }}>Ongoing</option>
+                <option value="finished" {{ 'selected' if status_filter=='finished' }}>Finished</option>
+            </select>
+        </div>
+        <div>
+            <label class="form-label mb-1 small">Kategori</label>
+            <select name="category" class="form-select form-select-sm" style="min-width:140px;">
+                <option value="">Semua Kategori</option>
+                {% for c in categories %}
+                <option value="{{ c }}" {{ 'selected' if category_filter==c }}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="flex-grow-1">
+            <label class="form-label mb-1 small">Cari</label>
+            <input type="text" name="search" class="form-control form-control-sm" placeholder="Cari event..."
+                value="{{ search }}">
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search me-1"></i>Filter</button>
+            <a href="{{ url_for('organizer.all_events') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Events Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-modern mb-0">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Tanggal</th>
+                        <th>Kategori</th>
+                        <th>Status</th>
+                        <th>Kuota</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in events %}
+                    {% set st = get_event_status(e.date, e.end_date) %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if e.poster %}
+                                <img src="{{ url_for('static', filename='uploads/poster/' + e.poster) }}"
+                                    style="width:40px;height:40px;object-fit:cover;border-radius:8px;" alt="">
+                                {% else %}
+                                <div style="width:40px;height:40px;border-radius:8px;background:#f0f0f0;"
+                                    class="d-flex align-items-center justify-content-center">
+                                    <i class="fas fa-calendar text-muted"></i>
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <a href="{{ url_for('organizer.event_detail', id=e.id) }}"
+                                        class="fw-semibold text-decoration-none">{{ e.title }}</a>
+                                    <div class="text-muted small">{{ e.location }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="small">{{ e.date.strftime('%d %b %Y, %H:%M') if e.date else '-' }}</td>
+                        <td><span class="badge bg-secondary">{{ e.category }}</span></td>
+                        <td>
+                            {% if e.status == 'draft' %}
+                            <span class="badge badge-draft">Draft</span>
+                            {% elif e.status == 'cancelled' %}
+                            <span class="badge badge-cancelled">Cancelled</span>
+                            {% elif st == 'upcoming' %}
+                            <span class="badge badge-upcoming">Upcoming</span>
+                            {% elif st == 'ongoing' %}
+                            <span class="badge badge-ongoing">Ongoing</span>
+                            {% else %}
+                            <span class="badge badge-finished">Finished</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="small">{{ e.quota - e.remaining_quota }}/{{ e.quota }}</div>
+                            <div class="progress" style="height:4px;width:80px;">
+                                <div class="progress-bar bg-primary-umc"
+                                    style="width:{{ ((e.quota - e.remaining_quota) / e.quota * 100) if e.quota > 0 else 0 }}%">
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex gap-1 justify-content-center flex-wrap">
+                                <a href="{{ url_for('organizer.event_detail', id=e.id) }}"
+                                    class="btn btn-sm btn-outline-primary btn-action" title="Detail"><i
+                                        class="fas fa-eye"></i></a>
+                                <a href="{{ url_for('organizer.edit_event', id=e.id) }}"
+                                    class="btn btn-sm btn-outline-warning btn-action" title="Edit"><i
+                                        class="fas fa-edit"></i></a>
+                                <a href="{{ url_for('organizer.duplicate_event', id=e.id) }}"
+                                    class="btn btn-sm btn-outline-info btn-action" title="Duplikasi"><i
+                                        class="fas fa-copy"></i></a>
+                                <a href="{{ url_for('organizer.close_registration', id=e.id) }}"
+                                    class="btn btn-sm btn-outline-secondary btn-action" title="Tutup Pendaftaran"
+                                    onclick="return confirm('Tutup pendaftaran event ini?')"><i
+                                        class="fas fa-lock"></i></a>
+                                <a href="{{ url_for('organizer.delete_event', id=e.id) }}"
+                                    class="btn btn-sm btn-outline-danger btn-action" title="Hapus"
+                                    onclick="return confirm('Hapus event ini?')"><i class="fas fa-trash"></i></a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <div class="empty-state">
+                                <i class="fas fa-calendar-plus d-block"></i>
+                                <p>Belum ada event</p>
+                                <a href="{{ url_for('organizer.create_event') }}" class="btn btn-primary btn-sm">Buat
+                                    Event Pertama</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

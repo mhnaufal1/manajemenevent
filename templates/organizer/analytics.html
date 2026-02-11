@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4">
+    <h4 class="page-title">Analytics</h4>
+    <p class="page-subtitle">Analisis mendalam tentang event dan peserta</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Most Popular Events -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-trophy me-2 text-warning"></i>Event Terpopuler</div>
+            <div class="card-body">
+                <div class="chart-container"><canvas id="chartPopular"></canvas></div>
+            </div>
+        </div>
+    </div>
+    <!-- Participant per Category -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-tags me-2 text-primary-umc"></i>Peserta per Kategori</div>
+            <div class="card-body">
+                <div class="chart-container"><canvas id="chartCategory"></canvas></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Event Growth -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-chart-line me-2 text-success"></i>Tren Pertumbuhan Event</div>
+            <div class="card-body">
+                <div class="chart-container"><canvas id="chartGrowth"></canvas></div>
+            </div>
+        </div>
+    </div>
+    <!-- Registration Growth -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-chart-area me-2 text-info"></i>Tren Pendaftaran</div>
+            <div class="card-body">
+                <div class="chart-container"><canvas id="chartRegGrowth"></canvas></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Quota Usage Comparison -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-chart-bar me-2 text-primary-umc"></i>Perbandingan Kuota vs
+                Terpakai</div>
+            <div class="card-body">
+                <div class="chart-container" style="height:350px;"><canvas id="chartQuotaCompare"></canvas></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const colors = ['#B22222', '#1976D2', '#388E3C', '#F57C00', '#9C27B0', '#00BCD4', '#795548', '#607D8B'];
+
+    // Most Popular
+    new Chart(document.getElementById('chartPopular'), {
+        type: 'bar',
+        data: {
+            labels: {{ popular | map(attribute = 'title') | list | tojson }},
+        datasets: [{ label: 'Peserta', data: {{ popular | map(attribute = 'cnt') | list | tojson }},
+        backgroundColor: colors.slice(0, {{ popular| length }}), borderRadius: 8 }]
+    },
+        options: {
+            responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+        plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+});
+
+    // Category
+    new Chart(document.getElementById('chartCategory'), {
+        type: 'doughnut',
+        data: {
+            labels: {{ cat_trend | map(attribute = 'category') | list | tojson }},
+        datasets: [{ data: {{ cat_trend | map(attribute = 'cnt') | list | tojson }},
+        backgroundColor: colors.slice(0, {{ cat_trend| length }}), borderWidth: 0 }]
+    },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+
+    // Event Growth
+    new Chart(document.getElementById('chartGrowth'), {
+        type: 'line',
+        data: {
+            labels: {{ growth | map(attribute = 'month') | list | tojson }},
+        datasets: [{ label: 'Events', data: {{ growth | map(attribute = 'cnt') | list | tojson }},
+        borderColor: '#388E3C', backgroundColor: 'rgba(56,142,60,0.1)', fill: true, tension: 0.4 }]
+    },
+        options: {
+            responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+        plugins: { legend: { display: false } }
+    }
+});
+
+    // Registration Growth
+    new Chart(document.getElementById('chartRegGrowth'), {
+        type: 'line',
+        data: {
+            labels: {{ reg_growth | map(attribute = 'month') | list | tojson }},
+        datasets: [{ label: 'Registrasi', data: {{ reg_growth | map(attribute = 'cnt') | list | tojson }},
+        borderColor: '#1976D2', backgroundColor: 'rgba(25,118,210,0.1)', fill: true, tension: 0.4 }]
+    },
+        options: {
+            responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+        plugins: { legend: { display: false } }
+    }
+});
+
+    // Quota Usage Comparison
+    new Chart(document.getElementById('chartQuotaCompare'), {
+        type: 'bar',
+        data: {
+            labels: {{ quota_compare | map(attribute = 'title') | list | tojson }},
+        datasets: [
+        { label: 'Kuota Total', data: {{ quota_compare | map(attribute = 'quota') | list | tojson }},
+        backgroundColor: 'rgba(178,34,34,0.3)', borderColor: '#B22222', borderWidth: 1, borderRadius: 6 },
+        { label: 'Terpakai', data: {{ quota_compare | map(attribute = 'used') | list | tojson }},
+        backgroundColor: 'rgba(178,34,34,0.8)', borderRadius: 6 }
+    ]
+    },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+        plugins: { legend: { position: 'top' } }
+    }
+});
+</script>
+{% endblock %}

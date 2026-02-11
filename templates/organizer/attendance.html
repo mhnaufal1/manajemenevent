@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="page-title">Attendance</h4>
+        <p class="page-subtitle">Kelola kehadiran peserta event</p>
+    </div>
+</div>
+
+<!-- Event Selector -->
+<div class="filter-bar mb-3">
+    <form method="GET" class="d-flex gap-2 align-items-end">
+        <div class="flex-grow-1">
+            <label class="form-label mb-1 small">Pilih Event</label>
+            <select name="event_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">-- Pilih Event --</option>
+                {% for e in events %}
+                <option value="{{ e.id }}" {{ 'selected' if event_filter==e.id|string }}>{{ e.title }} ({{
+                    e.date.strftime('%d %b %Y') if e.date else '' }})</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+</div>
+
+{% if selected_event %}
+<!-- Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card stat-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#1976D2,#42A5F5);"><i
+                        class="fas fa-users"></i></div>
+                <div>
+                    <div class="stat-value">{{ stats.total }}</div>
+                    <div class="stat-label">Total Approved</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#388E3C,#66BB6A);"><i
+                        class="fas fa-check-circle"></i></div>
+                <div>
+                    <div class="stat-value">{{ stats.attended }}</div>
+                    <div class="stat-label">Hadir</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#dc3545,#ff6b6b);"><i
+                        class="fas fa-times-circle"></i></div>
+                <div>
+                    <div class="stat-value">{{ stats.not_attended }}</div>
+                    <div class="stat-label">Belum Hadir</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Attendance Progress -->
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+            <span class="fw-semibold">Tingkat Kehadiran</span>
+            <span class="fw-bold text-primary-umc">{{ ((stats.attended / stats.total * 100) if stats.total > 0 else
+                0)|round(1) }}%</span>
+        </div>
+        <div class="progress" style="height:10px;border-radius:5px;">
+            <div class="progress-bar bg-primary-umc"
+                style="width:{{ (stats.attended / stats.total * 100) if stats.total > 0 else 0 }}%"></div>
+        </div>
+    </div>
+</div>
+
+<!-- QR Code -->
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-qrcode me-2"></i>QR Code Event</span>
+        <a href="{{ url_for('organizer.generate_qr', id=selected_event.id) }}" target="_blank"
+            class="btn btn-sm btn-outline-primary">Download QR</a>
+    </div>
+    <div class="card-body text-center">
+        <img src="{{ url_for('organizer.generate_qr', id=selected_event.id) }}" style="width:150px;" alt="QR">
+    </div>
+</div>
+
+<!-- Attendance Table -->
+<div class="card">
+    <div class="card-header"><i class="fas fa-clipboard-list me-2"></i>Daftar Kehadiran</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-modern mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nama</th>
+                        <th>Email</th>
+                        <th>Check-in</th>
+                        <th>Status</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in attendance_data %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td class="fw-semibold">{{ a.name }}</td>
+                        <td>{{ a.email }}</td>
+                        <td class="small">{{ a.checkin_time.strftime('%d %b %Y, %H:%M') if a.checkin_time else '-' }}
+                        </td>
+                        <td>
+                            {% if a.is_attended %}
+                            <span class="badge bg-success"><i class="fas fa-check me-1"></i>Hadir</span>
+                            {% else %}
+                            <span class="badge bg-secondary"><i class="fas fa-clock me-1"></i>Belum Hadir</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if not a.is_attended %}
+                            <a href="{{ url_for('organizer.manual_checkin', reg_id=a.reg_id) }}"
+                                class="btn btn-sm btn-success btn-action"><i
+                                    class="fas fa-sign-in-alt me-1"></i>Check-in</a>
+                            {% else %}
+                            <span class="text-muted small">✓ Done</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Belum ada peserta yang disetujui</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body empty-state">
+        <i class="fas fa-clipboard-check d-block"></i>
+        <p>Pilih event untuk melihat data kehadiran</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

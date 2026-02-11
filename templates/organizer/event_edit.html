@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('organizer.all_events') }}" class="text-muted text-decoration-none small"><i
+            class="fas fa-arrow-left me-1"></i>Kembali</a>
+    <h4 class="page-title mt-1">Edit Event</h4>
+</div>
+
+<div class="card">
+    <div class="card-body p-4">
+        <form method="POST" enctype="multipart/form-data">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Judul Event <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control" required value="{{ event.title }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Deskripsi</label>
+                        <textarea name="description" class="form-control"
+                            rows="5">{{ event.description or '' }}</textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Tanggal Mulai <span
+                                    class="text-danger">*</span></label>
+                            {% set d = event.date %}
+                            <input type="datetime-local" name="date" class="form-control" required
+                                value="{% if d %}{{ d.strftime('%Y-%m-%dT%H:%M') if d is not string else d[:16].replace(' ', 'T') }}{% endif %}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Tanggal Selesai</label>
+                            {% set ed = event.end_date %}
+                            <input type="datetime-local" name="end_date" class="form-control"
+                                value="{% if ed %}{{ ed.strftime('%Y-%m-%dT%H:%M') if ed is not string else ed[:16].replace(' ', 'T') }}{% endif %}">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Lokasi <span class="text-danger">*</span></label>
+                            <input type="text" name="location" class="form-control" required
+                                value="{{ event.location }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Kuota <span class="text-danger">*</span></label>
+                            <input type="number" name="quota" class="form-control" required min="1"
+                                value="{{ event.quota }}">
+                            <small class="text-muted">Terpakai: {{ event.quota - event.remaining_quota }}</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Kategori <span class="text-danger">*</span></label>
+                        <select name="category" class="form-select" required>
+                            {% for c in categories %}
+                            <option value="{{ c.name }}" {{ 'selected' if c.name==event.category }}>{{ c.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Status</label>
+                        <select name="status" class="form-select">
+                            <option value="published" {{ 'selected' if event.status=='published' }}>Published</option>
+                            <option value="draft" {{ 'selected' if event.status=='draft' }}>Draft</option>
+                            <option value="cancelled" {{ 'selected' if event.status=='cancelled' }}>Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Poster</label>
+                        {% if event.poster %}
+                        <div class="mb-2">
+                            <img src="{{ url_for('static', filename='uploads/poster/' + event.poster) }}"
+                                class="img-fluid rounded" style="max-height:150px;">
+                        </div>
+                        {% endif %}
+                        <input type="file" name="poster" class="form-control" accept="image/*">
+                        <small class="text-muted">Kosongkan jika tidak ingin mengganti</small>
+                    </div>
+                </div>
+            </div>
+            <hr>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Update Event</button>
+                <a href="{{ url_for('organizer.all_events') }}" class="btn btn-outline-secondary">Batal</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

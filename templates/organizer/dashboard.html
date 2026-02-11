@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="page-title">Dashboard</h4>
+        <p class="page-subtitle">Selamat datang, {{ session.get('name') }}!</p>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #B22222, #D4453A);">
+                    <i class="fas fa-calendar-alt"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ total_events }}</div>
+                    <div class="stat-label">Total Events</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #1976D2, #42A5F5);">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ total_participants }}</div>
+                    <div class="stat-label">Total Peserta</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #388E3C, #66BB6A);">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ upcoming_events }}</div>
+                    <div class="stat-label">Upcoming Events</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #F57C00, #FFB74D);">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+                <div>
+                    <div class="stat-value">{{ quota_usage }}%</div>
+                    <div class="stat-label">Kuota Terpakai</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-chart-bar me-2 text-primary-umc"></i>Peserta per Event</span>
+            </div>
+            <div class="card-body">
+                <div class="chart-container"><canvas id="chartParticipants"></canvas></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-pie me-2 text-primary-umc"></i>Status Event
+            </div>
+            <div class="card-body">
+                <div class="chart-container"><canvas id="chartStatus"></canvas></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-line me-2 text-primary-umc"></i>Tren Pendaftaran (30 Hari)
+            </div>
+            <div class="card-body">
+                <div class="chart-container"><canvas id="chartDaily"></canvas></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-bar me-2 text-primary-umc"></i>Sisa Kuota per Event
+            </div>
+            <div class="card-body">
+                <div class="chart-container"><canvas id="chartQuota"></canvas></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Events -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-history me-2 text-primary-umc"></i>Event Terbaru</span>
+        <a href="{{ url_for('organizer.all_events') }}" class="btn btn-sm btn-outline-primary">Lihat Semua</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-modern mb-0">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Tanggal</th>
+                        <th>Kategori</th>
+                        <th>Status</th>
+                        <th>Kuota</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in recent_events %}
+                    {% set st = get_event_status(e.date, e.end_date) %}
+                    <tr>
+                        <td><a href="{{ url_for('organizer.event_detail', id=e.id) }}"
+                                class="text-decoration-none fw-semibold">{{ e.title }}</a></td>
+                        <td>{{ e.date.strftime('%d %b %Y, %H:%M') if e.date else '-' }}</td>
+                        <td><span class="badge bg-secondary">{{ e.category }}</span></td>
+                        <td>
+                            {% if e.status == 'cancelled' %}
+                            <span class="badge badge-cancelled">Cancelled</span>
+                            {% elif st == 'upcoming' %}
+                            <span class="badge badge-upcoming">Upcoming</span>
+                            {% elif st == 'ongoing' %}
+                            <span class="badge badge-ongoing">Ongoing</span>
+                            {% else %}
+                            <span class="badge badge-finished">Finished</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ e.quota - e.remaining_quota }}/{{ e.quota }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">Belum ada event</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Chart 1: Participants per Event
+    new Chart(document.getElementById('chartParticipants'), {
+        type: 'bar',
+        data: {
+            labels: {{ chart_participants | map(attribute = 'title') | list | tojson }},
+        datasets: [{
+            label: 'Peserta',
+            data: {{ chart_participants | map(attribute = 'cnt') | list | tojson }},
+        backgroundColor: 'rgba(178,34,34,0.8)',
+        borderRadius: 6
+        }]
+    },
+        options: {
+            responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+});
+
+    // Chart 2: Status Distribution
+    new Chart(document.getElementById('chartStatus'), {
+        type: 'doughnut',
+        data: {
+            labels: {{ status_count.keys() | list | tojson }},
+        datasets: [{
+            data: {{ status_count.values() | list | tojson }},
+        backgroundColor: ['#17a2b8', '#28a745', '#6c757d', '#dc3545'],
+        borderWidth: 0
+        }]
+    },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { padding: 15 } } }
+    }
+});
+
+    // Chart 3: Daily Registration Trend
+    new Chart(document.getElementById('chartDaily'), {
+        type: 'line',
+        data: {
+            labels: {{ chart_daily | map(attribute = 'reg_date') | list | tojson }},
+        datasets: [{
+            label: 'Pendaftaran',
+            data: {{ chart_daily | map(attribute = 'cnt') | list | tojson }},
+        borderColor: '#B22222',
+        backgroundColor: 'rgba(178,34,34,0.1)',
+        fill: true, tension: 0.4, pointRadius: 3
+        }]
+    },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+        plugins: { legend: { display: false } }
+    }
+});
+
+    // Chart 4: Remaining Quota
+    new Chart(document.getElementById('chartQuota'), {
+        type: 'bar',
+        data: {
+            labels: {{ chart_quota | map(attribute = 'title') | list | tojson }},
+        datasets: [{
+            label: 'Sisa Kuota',
+            data: {{ chart_quota | map(attribute = 'remaining_quota') | list | tojson }},
+        backgroundColor: 'rgba(25,118,210,0.8)',
+        borderRadius: 6
+        }]
+    },
+        options: {
+            responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+});
+</script>
+{% endblock %}

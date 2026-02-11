@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="page-title">Browse Events</h4>
+        <p class="page-subtitle">Temukan event yang menarik untuk Anda</p>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="filter-bar d-flex flex-wrap gap-2 align-items-end mb-3">
+    <form method="GET" class="d-flex flex-wrap gap-2 w-100 align-items-end">
+        <div>
+            <label class="form-label mb-1 small">Kategori</label>
+            <select name="category" class="form-select form-select-sm" style="min-width:140px;">
+                <option value="">Semua</option>
+                {% for c in categories %}
+                <option value="{{ c.id }}" {{ 'selected' if category==c.id|string }}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label mb-1 small">Status</label>
+            <select name="status" class="form-select form-select-sm" style="min-width:130px;">
+                <option value="">Semua</option>
+                <option value="upcoming" {{ 'selected' if status_filter=='upcoming' }}>Upcoming</option>
+                <option value="ongoing" {{ 'selected' if status_filter=='ongoing' }}>Ongoing</option>
+                <option value="finished" {{ 'selected' if status_filter=='finished' }}>Finished</option>
+                <option value="full" {{ 'selected' if status_filter=='full' }}>Full</option>
+            </select>
+        </div>
+        <div>
+            <label class="form-label mb-1 small">Urutkan</label>
+            <select name="sort" class="form-select form-select-sm" style="min-width:130px;">
+                <option value="newest" {{ 'selected' if sort=='newest' }}>Terbaru</option>
+                <option value="popular" {{ 'selected' if sort=='popular' }}>Terpopuler</option>
+                <option value="nearest" {{ 'selected' if sort=='nearest' }}>Terdekat</option>
+            </select>
+        </div>
+        <div class="flex-grow-1">
+            <label class="form-label mb-1 small">Cari</label>
+            <input type="text" name="search" class="form-control form-control-sm" placeholder="Cari event..."
+                value="{{ search }}">
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search me-1"></i>Filter</button>
+            <a href="{{ url_for('student.browse_events') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Event Cards -->
+{% if events %}
+<div class="row g-3">
+    {% for e in events %}
+    {% set es = get_event_status(e.date, e.end_date) %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100" style="overflow:hidden;transition:transform 0.2s;cursor:pointer;"
+            onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform='none'">
+            {% if e.poster %}
+            <img src="{{ url_for('static', filename='uploads/poster/' + e.poster) }}" class="card-img-top"
+                style="height:180px;object-fit:cover;" alt="{{ e.title }}">
+            {% else %}
+            <div class="card-img-top d-flex align-items-center justify-content-center"
+                style="height:180px;background:linear-gradient(135deg,#B22222,#8B0000);">
+                <i class="fas fa-calendar-alt text-white" style="font-size:3rem;"></i>
+            </div>
+            {% endif %}
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="card-title fw-bold mb-0">{{ e.title }}</h6>
+                    {% if e.remaining_quota <= 0 %} <span class="badge bg-danger">Full</span>
+                        {% else %}
+                        <span class="badge badge-{{ es }}">{{ es|capitalize }}</span>
+                        {% endif %}
+                </div>
+                <div class="small text-muted mb-1"><i class="fas fa-calendar me-1"></i>{{ e.date.strftime('%d %b %Y,
+                    %H:%M') if e.date else '-' }}</div>
+                <div class="small text-muted mb-2"><i class="fas fa-map-marker-alt me-1"></i>{{ e.location }}</div>
+                <!-- Quota bar -->
+                {% set used = e.quota - e.remaining_quota %}
+                {% set pct = (used / e.quota * 100) if e.quota > 0 else 0 %}
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>Kuota</span><span class="fw-bold">{{ used }}/{{ e.quota }}</span>
+                </div>
+                <div class="progress mb-3" style="height:5px;">
+                    <div class="progress-bar {% if pct >= 90 %}bg-danger{% elif pct >= 60 %}bg-warning{% else %}bg-primary-umc{% endif %}"
+                        style="width:{{ pct }}%"></div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent d-flex gap-2">
+                <a href="{{ url_for('student.event_detail', event_id=e.id) }}"
+                    class="btn btn-outline-secondary btn-sm flex-fill"><i class="fas fa-eye me-1"></i>Detail</a>
+                {% if e.id in registered_ids %}
+                <button class="btn btn-secondary btn-sm flex-fill" disabled><i
+                        class="fas fa-check me-1"></i>Terdaftar</button>
+                {% elif e.remaining_quota <= 0 %} <button class="btn btn-danger btn-sm flex-fill" disabled><i
+                        class="fas fa-ban me-1"></i>Penuh</button>
+                    {% elif es == 'finished' %}
+                    <button class="btn btn-secondary btn-sm flex-fill" disabled>Selesai</button>
+                    {% else %}
+                    <a href="{{ url_for('student.register_event', event_id=e.id) }}"
+                        class="btn btn-primary btn-sm flex-fill" onclick="return confirm('Daftar event ini?')"><i
+                            class="fas fa-sign-in-alt me-1"></i>Daftar</a>
+                    {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+            <a class="page-link"
+                href="?page={{ page-1 }}&category={{ category }}&status={{ status_filter }}&search={{ search }}&sort={{ sort }}">&laquo;</a>
+        </li>
+        {% for p in range(1, total_pages+1) %}
+        <li class="page-item {% if p == page %}active{% endif %}">
+            <a class="page-link"
+                href="?page={{ p }}&category={{ category }}&status={{ status_filter }}&search={{ search }}&sort={{ sort }}">{{
+                p }}</a>
+        </li>
+        {% endfor %}
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+            <a class="page-link"
+                href="?page={{ page+1 }}&category={{ category }}&status={{ status_filter }}&search={{ search }}&sort={{ sort }}">&raquo;</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="card">
+    <div class="card-body empty-state"><i class="fas fa-calendar-times d-block"></i>
+        <p>Tidak ada event yang ditemukan</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

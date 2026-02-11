@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4">
+    <h4 class="page-title">Feedback & Rating</h4>
+    <p class="page-subtitle">Beri penilaian untuk event yang sudah Anda hadiri</p>
+</div>
+
+{% if events %}
+<div class="row g-3">
+    {% for e in events %}
+    <div class="col-md-6">
+        <div class="card" style="border-left:4px solid {% if e.feedback_id %}#4CAF50{% else %}#FFC107{% endif %};">
+            <div class="card-body d-flex gap-3">
+                {% if e.poster %}
+                <img src="{{ url_for('static', filename='uploads/poster/' + e.poster) }}"
+                    style="width:70px;height:70px;object-fit:cover;border-radius:8px;" alt="">
+                {% else %}
+                <div style="width:70px;height:70px;border-radius:8px;background:linear-gradient(135deg,#B22222,#8B0000);"
+                    class="d-flex align-items-center justify-content-center">
+                    <i class="fas fa-calendar text-white"></i>
+                </div>
+                {% endif %}
+                <div class="flex-grow-1">
+                    <h6 class="fw-bold mb-1">{{ e.title }}</h6>
+                    <div class="small text-muted mb-2"><i class="fas fa-calendar me-1"></i>{{ e.date.strftime('%d %b
+                        %Y') if e.date else '-' }}</div>
+
+                    {% if e.feedback_id %}
+                    <!-- Already rated -->
+                    <div class="mb-1">
+                        {% for i in range(1, 6) %}
+                        <i class="fas fa-star {% if i <= e.rating %}text-warning{% else %}text-muted{% endif %}"></i>
+                        {% endfor %}
+                        <span class="ms-1 fw-bold small">{{ e.rating }}/5</span>
+                    </div>
+                    {% if e.comment %}
+                    <div class="small text-muted fst-italic">"{{ e.comment[:100] }}{% if e.comment|length > 100 %}...{%
+                        endif %}"</div>
+                    {% endif %}
+                    <a href="{{ url_for('student.give_feedback', event_id=e.id) }}"
+                        class="btn btn-sm btn-outline-primary mt-2"><i class="fas fa-edit me-1"></i>Edit Feedback</a>
+                    {% else %}
+                    <!-- Not yet rated -->
+                    <span class="badge bg-warning text-dark mb-2">Belum dinilai</span>
+                    <br>
+                    <a href="{{ url_for('student.give_feedback', event_id=e.id) }}" class="btn btn-sm btn-primary"><i
+                            class="fas fa-star me-1"></i>Beri Rating</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body empty-state"><i class="fas fa-star d-block"></i>
+        <p>Belum ada event yang bisa dinilai. Hadiri event terlebih dahulu.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

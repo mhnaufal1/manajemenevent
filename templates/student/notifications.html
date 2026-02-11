@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4">
+    <h4 class="page-title">Notifications</h4>
+    <p class="page-subtitle">Pusat notifikasi Anda</p>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if notifications %}
+        {% for n in notifications %}
+        <div class="d-flex gap-3 p-3 rounded mb-2 {% if not n.is_read %}bg-light{% endif %}"
+            style="border-left:4px solid {% if not n.is_read %}#B22222{% else %}#e0e0e0{% endif %};">
+            <div>
+                <i class="fas fa-bell {% if not n.is_read %}text-primary-umc{% else %}text-muted{% endif %}"
+                    style="font-size:1.2rem;"></i>
+            </div>
+            <div class="flex-grow-1">
+                <div class="fw-semibold">{{ n.title }}</div>
+                <div class="text-muted small">{{ n.message }}</div>
+                <div class="text-muted small mt-1"><i class="fas fa-clock me-1"></i>{{ n.created_at.strftime('%d %b %Y,
+                    %H:%M') if n.created_at else '' }}</div>
+            </div>
+            <div class="d-flex flex-column gap-1 align-self-center">
+                {% if not n.is_read %}
+                <a href="{{ url_for('student.mark_notification_read', nid=n.id) }}"
+                    class="btn btn-sm btn-outline-primary" title="Tandai dibaca"><i class="fas fa-check"></i></a>
+                {% else %}
+                <span class="text-muted small">✓ Read</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state"><i class="fas fa-bell-slash d-block"></i>
+            <p>Belum ada notifikasi</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('organizer.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Participants</li>
+            </ol>
+        </nav>
+        <h2 class="fw-bold">{{ event.title }}</h2>
+        <p class="text-muted"><i class="fas fa-calendar"></i> {{ event.date }} | <i class="fas fa-map-marker-alt"></i>
+            {{ event.location }}</p>
+        <div class="alert alert-info d-inline-block">
+            Quota Remaining: <strong>{{ event.remaining_quota }} / {{ event.quota }}</strong>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        Registrations
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Participant</th>
+                        <th>Email</th>
+                        <th>Registered At</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in participants %}
+                    <tr>
+                        <td>{{ p.name }}</td>
+                        <td>{{ p.email }}</td>
+                        <td>{{ p.registered_at }}</td>
+                        <td>
+                            {% if p.status == 'approved' %}
+                            <span class="badge bg-success">Approved</span>
+                            {% elif p.status == 'rejected' %}
+                            <span class="badge bg-danger">Rejected</span>
+                            {% elif p.status == 'pending' %}
+                            <span class="badge bg-warning text-dark">Pending</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ p.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if p.status == 'pending' %}
+                            <div class="btn-group">
+                                <a href="{{ url_for('organizer.update_registration', id=p.id, action='approved') }}"
+                                    class="btn btn-sm btn-success" title="Approve">
+                                    <i class="fas fa-check"></i>
+                                </a>
+                                <a href="{{ url_for('organizer.update_registration', id=p.id, action='rejected') }}"
+                                    class="btn btn-sm btn-danger" title="Reject">
+                                    <i class="fas fa-times"></i>
+                                </a>
+                            </div>
+                            {% else %}
+                            <span class="text-muted"><small>No actions</small></span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">No registrants yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

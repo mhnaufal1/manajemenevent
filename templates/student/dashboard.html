@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4">
+    <h4 class="page-title">Dashboard</h4>
+    <p class="page-subtitle">Selamat datang, {{ session.get('name') }}! 👋</p>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#B22222,#dc3545);"><i
+                        class="fas fa-calendar-check"></i></div>
+                <div>
+                    <div class="stat-value">{{ total_joined }}</div>
+                    <div class="stat-label">Total Diikuti</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#1976D2,#42A5F5);"><i
+                        class="fas fa-clock"></i></div>
+                <div>
+                    <div class="stat-value">{{ upcoming_cnt }}</div>
+                    <div class="stat-label">Upcoming</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#388E3C,#66BB6A);"><i
+                        class="fas fa-flag-checkered"></i></div>
+                <div>
+                    <div class="stat-value">{{ finished_cnt }}</div>
+                    <div class="stat-label">Selesai</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#F57C00,#FFB74D);"><i
+                        class="fas fa-chart-pie"></i></div>
+                <div>
+                    <div class="stat-value">{{ attendance_pct }}%</div>
+                    <div class="stat-label">Kehadiran</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if next_event %}
+<!-- Next Upcoming Event -->
+<div class="card mb-4" style="border-left:4px solid #B22222;">
+    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        {% if next_event.poster %}
+        <img src="{{ url_for('static', filename='uploads/poster/' + next_event.poster) }}"
+            style="width:80px;height:80px;object-fit:cover;border-radius:10px;" alt="poster">
+        {% endif %}
+        <div class="flex-grow-1">
+            <div class="fw-bold fs-5">{{ next_event.title }}</div>
+            <div class="text-muted"><i class="fas fa-calendar me-1"></i>{{ next_event.date.strftime('%d %b %Y, %H:%M')
+                }} &bull; <i class="fas fa-map-marker-alt me-1"></i>{{ next_event.location }}</div>
+        </div>
+        <span class="badge badge-upcoming fs-6 px-3">Upcoming</span>
+    </div>
+</div>
+{% endif %}
+
+<!-- Recent Announcements -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-bullhorn me-2 text-primary-umc"></i>Pengumuman Terbaru</span>
+        <a href="{{ url_for('student.student_notifications') }}" class="text-decoration-none small">Lihat Semua</a>
+    </div>
+    <div class="card-body p-0">
+        {% if recent_notifs %}
+        <div class="list-group list-group-flush">
+            {% for n in recent_notifs %}
+            <div class="list-group-item border-0 border-bottom">
+                <div class="d-flex w-100 justify-content-between">
+                    <h6 class="mb-1 fw-bold text-dark">{{ n.title }}</h6>
+                    <small class="text-muted">{{ n.created_at.strftime('%d %b') }}</small>
+                </div>
+                <p class="mb-1 small text-muted text-truncate">{{ n.message }}</p>
+                <div class="mt-1">
+                    {% if n.user_id is none %}
+                    <span class="badge bg-danger bg-opacity-10 text-danger" style="font-size:0.7rem;">Broadcast</span>
+                    {% else %}
+                    <span class="badge bg-primary bg-opacity-10 text-primary" style="font-size:0.7rem;">Personal</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted small">
+            <i class="fas fa-bell-slash mb-2"></i><br>Tidak ada pengumuman baru
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-header bg-white border-0 fw-bold"><i
+                    class="fas fa-chart-pie me-2 text-primary-umc"></i>Status Registrasi</div>
+            <div class="card-body">
+                <div class="chart-container" style="position: relative; height:250px;">
+                    <canvas id="chartPie"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-header bg-white border-0 fw-bold"><i
+                    class="fas fa-chart-line me-2 text-primary-umc"></i>Aktivitas Event & Kehadiran</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h6 class="small text-muted text-center mb-3">Event per Bulan</h6>
+                        <div class="chart-container" style="position: relative; height:200px;">
+                            <canvas id="chartLine"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="small text-muted text-center mb-3">Kehadiran Terakhir</h6>
+                        <div class="chart-container" style="position: relative; height:200px;">
+                            <canvas id="chartBar"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    Chart.defaults.font.family = "'Inter', 'Segoe UI', sans-serif";
+    Chart.defaults.color = '#666';
+
+    const statusColors = { 'pending': '#FFC107', 'approved': '#4CAF50', 'rejected': '#ef5350', 'cancelled': '#9E9E9E' };
+
+    // Pie: Registration Status WITH GRADIENT
+    const ctxPie = document.getElementById('chartPie').getContext('2d');
+    new Chart(ctxPie, {
+        type: 'doughnut',
+        data: {
+            labels: {{ pie_data | map(attribute = 'status') | list | tojson }},
+        datasets: [{
+            data: {{ pie_data | map(attribute = 'cnt') | list | tojson }},
+        backgroundColor: {{ pie_data | map(attribute = 'status') | list | tojson }}.map(s => statusColors[s] || '#999'),
+        borderWidth: 2,
+        borderColor: '#ffffff',
+        hoverOffset: 10
+            }]
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '70%',
+        plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } }
+        }
+    }
+    });
+
+    // Line: Events per Month WITH GRADIENT FILL
+    const ctxLine = document.getElementById('chartLine').getContext('2d');
+    const gradientLine = ctxLine.createLinearGradient(0, 0, 0, 400);
+    gradientLine.addColorStop(0, 'rgba(178, 34, 34, 0.5)'); // UMC Red
+    gradientLine.addColorStop(1, 'rgba(178, 34, 34, 0.0)');
+
+    new Chart(ctxLine, {
+        type: 'line',
+        data: {
+            labels: {{ line_data | map(attribute = 'month') | list | tojson }},
+        datasets: [{
+            label: 'Event Diikuti',
+            data: {{ line_data | map(attribute = 'cnt') | list | tojson }},
+        borderColor: '#B22222',
+        backgroundColor: gradientLine,
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#fff',
+        pointBorderColor: '#B22222',
+        pointBorderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6
+            }]
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { borderDash: [2, 4] } },
+            x: { grid: { display: false } }
+        },
+        plugins: { legend: { display: false } }
+    }
+    });
+
+    // Bar: Attendance per Event WITH GRADIENT BARS
+    const ctxBar = document.getElementById('chartBar').getContext('2d');
+    const gradientBar = ctxBar.createLinearGradient(0, 0, 0, 400);
+    gradientBar.addColorStop(0, '#4CAF50');
+    gradientBar.addColorStop(1, '#81C784');
+
+    const gradientBarMissed = ctxBar.createLinearGradient(0, 0, 0, 400);
+    gradientBarMissed.addColorStop(0, '#ef5350');
+    gradientBarMissed.addColorStop(1, '#e57373');
+
+    const barLabels = {{ bar_data | map(attribute = 'title') | list | tojson }};
+    const barValues = {{ bar_data | map(attribute = 'attended') | list | tojson }};
+
+    new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+            labels: barLabels.map(t => t.length > 10 ? t.substring(0, 10) + '...' : t),
+            datasets: [{
+                label: 'Status',
+                data: barValues,
+                backgroundColor: barValues.map(v => v ? gradientBar : gradientBarMissed),
+                borderRadius: 5,
+                barPercentage: 0.6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 1,
+                    ticks: { stepSize: 1, callback: v => v ? 'Hadir' : 'Absen' },
+                    grid: { display: false }
+                },
+                x: { grid: { display: false } }
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title: (items) => barLabels[items[0].dataIndex],
+                        label: (item) => item.raw ? '✅ Hadir' : '❌ Tidak Hadir'
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

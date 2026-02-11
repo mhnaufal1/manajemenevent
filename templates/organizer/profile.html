@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4">
+    <h4 class="page-title">Profile</h4>
+    <p class="page-subtitle">Kelola profil dan password Anda</p>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card text-center">
+            <div class="card-body p-4">
+                {% if user.photo %}
+                <img src="{{ url_for('static', filename='uploads/profile/' + user.photo) }}" class="rounded-circle mb-3"
+                    style="width:120px;height:120px;object-fit:cover;" alt="Photo">
+                {% else %}
+                <div class="rounded-circle bg-primary-umc d-inline-flex align-items-center justify-content-center mb-3"
+                    style="width:120px;height:120px;">
+                    <i class="fas fa-user text-white" style="font-size:3rem;"></i>
+                </div>
+                {% endif %}
+                <h5 class="fw-bold">{{ user.name }}</h5>
+                <span class="badge bg-primary-umc mb-2">{{ user.role }}</span>
+                <p class="text-muted small">{{ user.email }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-user-edit me-2"></i>Edit Profil</div>
+            <div class="card-body p-4">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nama</label>
+                        <input type="text" name="name" class="form-control" value="{{ user.name }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input type="email" name="email" class="form-control" value="{{ user.email }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Foto Profil</label>
+                        <input type="file" name="photo" class="form-control" accept="image/*">
+                    </div>
+                    <hr>
+                    <h6 class="fw-bold mb-3"><i class="fas fa-lock me-2"></i>Ubah Password</h6>
+                    <div class="mb-3">
+                        <label class="form-label">Password Lama</label>
+                        <input type="password" name="old_password" class="form-control"
+                            placeholder="Kosongkan jika tidak ingin ubah">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password Baru</label>
+                        <input type="password" name="new_password" class="form-control" minlength="6"
+                            placeholder="Minimal 6 karakter">
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Simpan
+                        Perubahan</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

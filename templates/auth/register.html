@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block auth_content %}
+<div class="login-page">
+    <div class="card login-card shadow-lg" style="max-width: 480px;">
+        <div class="card-body p-5">
+            <div class="text-center mb-4">
+                <h2 class="fw-bold text-primary-umc">Daftar Akun</h2>
+                <p class="text-muted">Universitas Muhammadiyah Cirebon</p>
+            </div>
+            <form method="POST" action="{{ url_for('auth.register') }}">
+                <div class="mb-3">
+                    <label for="name" class="form-label">Nama Lengkap</label>
+                    <input type="text" class="form-control form-control-lg" id="name" name="name" required
+                        placeholder="Masukkan nama lengkap">
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" class="form-control form-control-lg" id="email" name="email" required
+                        placeholder="user@umc.ac.id">
+                </div>
+                <div class="mb-3">
+                    <label for="role" class="form-label">Daftar Sebagai</label>
+                    <select class="form-select form-select-lg" id="role" name="role" required>
+                        <option value="" disabled selected>-- Pilih Role --</option>
+                        <option value="admin">Admin / Panitia</option>
+                        <option value="mahasiswa">Mahasiswa / Peserta</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control form-control-lg" id="password" name="password" required
+                        minlength="6" placeholder="Minimal 6 karakter">
+                </div>
+                <div class="mb-4">
+                    <label for="confirm_password" class="form-label">Konfirmasi Password</label>
+                    <input type="password" class="form-control form-control-lg" id="confirm_password"
+                        name="confirm_password" required minlength="6">
+                </div>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg">Daftar</button>
+                </div>
+            </form>
+            <div class="text-center mt-3">
+                <small class="text-muted">Sudah punya akun? <a href="{{ url_for('auth.login') }}"
+                        class="text-primary-umc fw-bold">Login disini</a></small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

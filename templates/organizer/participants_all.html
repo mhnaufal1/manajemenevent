@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="page-title">Peserta</h4>
+        <p class="page-subtitle">Kelola semua peserta event Anda</p>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="filter-bar d-flex flex-wrap gap-2 align-items-end">
+    <form method="GET" class="d-flex flex-wrap gap-2 w-100 align-items-end">
+        <div>
+            <label class="form-label mb-1 small">Event</label>
+            <select name="event_id" class="form-select form-select-sm" style="min-width:180px;">
+                <option value="">Semua Event</option>
+                {% for e in events %}
+                <option value="{{ e.id }}" {{ 'selected' if event_filter==e.id|string }}>{{ e.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label mb-1 small">Status</label>
+            <select name="status" class="form-select form-select-sm" style="min-width:130px;">
+                <option value="">Semua</option>
+                <option value="pending" {{ 'selected' if status_filter=='pending' }}>Pending</option>
+                <option value="approved" {{ 'selected' if status_filter=='approved' }}>Approved</option>
+                <option value="rejected" {{ 'selected' if status_filter=='rejected' }}>Rejected</option>
+            </select>
+        </div>
+        <div class="flex-grow-1">
+            <label class="form-label mb-1 small">Cari</label>
+            <input type="text" name="search" class="form-control form-control-sm" placeholder="Cari nama / email..."
+                value="{{ search }}">
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search me-1"></i>Filter</button>
+            <a href="{{ url_for('organizer.participants_all') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Summary -->
+<div class="row g-2 mb-3">
+    <div class="col-auto"><span class="badge bg-secondary fs-6">Total: {{ participants|length }}</span></div>
+    <div class="col-auto"><span class="badge badge-pending fs-6">Pending: {{
+            participants|selectattr('status','equalto','pending')|list|length }}</span></div>
+    <div class="col-auto"><span class="badge badge-approved fs-6">Approved: {{
+            participants|selectattr('status','equalto','approved')|list|length }}</span></div>
+    <div class="col-auto"><span class="badge badge-rejected fs-6">Rejected: {{
+            participants|selectattr('status','equalto','rejected')|list|length }}</span></div>
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-modern mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nama</th>
+                        <th>Email</th>
+                        <th>Event</th>
+                        <th>Status</th>
+                        <th>Terdaftar</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in participants %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td class="fw-semibold">{{ p.name }}</td>
+                        <td>{{ p.email }}</td>
+                        <td><a href="{{ url_for('organizer.event_detail', id=p.event_id) }}"
+                                class="text-decoration-none">{{ p.event_title }}</a></td>
+                        <td><span class="badge badge-{{ p.status }}">{{ p.status }}</span></td>
+                        <td class="small">{{ p.registered_at.strftime('%d %b %Y, %H:%M') if p.registered_at else '-' }}
+                        </td>
+                        <td class="text-center">
+                            {% if p.status == 'pending' %}
+                            <a href="{{ url_for('organizer.update_registration', id=p.id, action='approved') }}"
+                                class="btn btn-sm btn-success btn-action" title="Approve"><i
+                                    class="fas fa-check"></i></a>
+                            <a href="{{ url_for('organizer.update_registration', id=p.id, action='rejected') }}"
+                                class="btn btn-sm btn-danger btn-action" title="Reject"><i class="fas fa-times"></i></a>
+                            {% elif p.status == 'approved' %}
+                            <a href="{{ url_for('organizer.update_registration', id=p.id, action='rejected') }}"
+                                class="btn btn-sm btn-outline-danger btn-action" title="Reject"><i
+                                    class="fas fa-ban"></i></a>
+                            {% elif p.status == 'rejected' %}
+                            <a href="{{ url_for('organizer.update_registration', id=p.id, action='approved') }}"
+                                class="btn btn-sm btn-outline-success btn-action" title="Re-approve"><i
+                                    class="fas fa-undo"></i></a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <div class="empty-state"><i class="fas fa-users d-block"></i>
+                                <p>Belum ada peserta</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

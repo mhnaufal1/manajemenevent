@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2 class="fw-bold">Super Admin Dashboard</h2>
+        <p class="text-muted">Welcome back, {{ session['name'] }}</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card p-3 mb-3 bg-primary-umc text-white h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-white-50">Total Users</h6>
+                    <h3 class="fw-bold">{{ total_users }}</h3>
+                </div>
+                <i class="fas fa-users fa-2x opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card p-3 mb-3 bg-white h-100 border-start border-4 border-danger">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted">Total Events</h6>
+                    <h3 class="fw-bold text-dark">{{ total_events }}</h3>
+                </div>
+                <i class="fas fa-calendar-check fa-2x text-danger opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card p-3 mb-3 bg-white h-100 border-start border-4 border-success">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted">System Health</h6>
+                    <h3 class="fw-bold text-success">Active</h3>
+                </div>
+                <i class="fas fa-server fa-2x text-success opacity-50"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Event Growth (Monthly)</span>
+                <button class="btn btn-sm btn-outline-secondary"><i class="fas fa-download"></i></button>
+            </div>
+            <div class="card-body">
+                <canvas id="eventGrowthChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                User Distribution
+            </div>
+            <div class="card-body">
+                <canvas id="userDistChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Event Growth Chart
+    const ctxGrowth = document.getElementById('eventGrowthChart').getContext('2d');
+    new Chart(ctxGrowth, {
+        type: 'line',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            datasets: [{
+                label: 'New Events',
+                data: [12, 19, 3, 5, 2, 3],
+                borderColor: '#B22222',
+                backgroundColor: 'rgba(178, 34, 34, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    // User Distribution Chart
+    const ctxUser = document.getElementById('userDistChart').getContext('2d');
+    new Chart(ctxUser, {
+        type: 'doughnut',
+        data: {
+            labels: ['Admin', 'Organizer', 'Student'],
+            datasets: [{
+                data: [2, 5, 100],
+                backgroundColor: ['#333', '#B22222', '#ddd']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+</script>
+{% endblock %}
